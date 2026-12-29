@@ -118,6 +118,7 @@ struct Dlg {
     GtkWidget *custom_add;
     guint custom_save_id;
     guint eval_id;
+    char *preview_text;         /* what the preview file holds, once written */
     gboolean filling;           /* setting widgets: ignore their signals */
     gboolean dirty;             /* changed since the last save */
 
@@ -826,7 +827,6 @@ static void refresh_greeter(Dlg *d)
     const char *note = "";
     switch (a) {
     case STACK_THEME_ACCESS_ON:
-        note = "It can read ~/.stack/themes and ~/.stack/backgrounds.";
         break;
     case STACK_THEME_ACCESS_OFF:
         note = "It shows Stack Dark.";
@@ -835,10 +835,10 @@ static void refresh_greeter(Dlg *d)
         note = "Partly set up: switch on to repair.";
         break;
     case STACK_THEME_ACCESS_UNSUPPORTED:
-        note = "Your home folder's filesystem doesn't support ACLs.";
+        note = "Your home folder doesn't allow this.";
         break;
     case STACK_THEME_ACCESS_NO_GREETER:
-        note = "There is no login screen user (_greetd) here.";
+        note = "This computer has no login screen to show it.";
         break;
     }
     d->greeter_busy = TRUE;
@@ -848,6 +848,7 @@ static void refresh_greeter(Dlg *d)
                              a != STACK_THEME_ACCESS_UNSUPPORTED && a != STACK_THEME_ACCESS_NO_GREETER);
     d->greeter_busy = FALSE;
     gtk_label_set_text(d->greeter_note, note);
+    gtk_widget_set_visible(GTK_WIDGET(d->greeter_note), *note != '\0');
 }
 
 static gboolean on_greeter_set(GtkSwitch *s, gboolean on, gpointer data)
@@ -861,6 +862,7 @@ static gboolean on_greeter_set(GtkSwitch *s, gboolean on, gpointer data)
     refresh_greeter(d);
     if (!ok) {
         gtk_label_set_text(d->greeter_note, err->message);
+        gtk_widget_set_visible(GTK_WIDGET(d->greeter_note), TRUE);
         g_error_free(err);
     }
     return TRUE;
@@ -1088,6 +1090,50 @@ static void draw_preview(GtkDrawingArea *a, cairo_t *cr, int AW, int AH, gpointe
     cairo_surface_destroy(s);
 }
 
+/* ------------------------------------------------------------ preview */
+
+char *stack_theme_preview_dir_(void);       /* lib/stack-theme.c */
+char *stack_theme_preview_path_(void);
+
+/* Every Stack program shows the theme selected here, as it is now, until
+ * the dialog closes: the library reads it from the preview file. */
+static void preview_write(Dlg *d, const char *generated)
+{
+    char *own = NULL;
+    const char *body = generated;
+    if (!d->sel_user) {
+        if (d->sel_path)
+            g_file_get_contents(d->sel_path, &own, NULL, NULL);
+        body = own ? own : "";     /* none: the built-in theme */
+    }
+    char *text = g_strdup_printf("// stack-theme preview %ld\n%s", (long)getpid(), body);
+    g_free(own);
+    if (g_strcmp0(text, d->preview_text) == 0) {
+        g_free(text);
+        return;
+    }
+    char *dir = stack_theme_preview_dir_(), *path = stack_theme_preview_path_();
+    g_mkdir_with_parents(dir, 0700);
+    if (g_file_set_contents_full(path, text, -1, G_FILE_SET_CONTENTS_CONSISTENT, 0600, NULL)) {
+        g_free(d->preview_text);
+        d->preview_text = text;
+    } else {
+        g_free(text);
+    }
+    g_free(dir);
+    g_free(path);
+}
+
+static void preview_remove(Dlg *d)
+{
+    if (!d->preview_text)
+        return;
+    char *path = stack_theme_preview_path_();
+    unlink(path);
+    g_free(path);
+    g_clear_pointer(&d->preview_text, g_free);
+}
+
 /* ------------------------------------------------------------ evaluating */
 
 static void set_code(Dlg *d, const char *text);
@@ -1189,6 +1235,8 @@ static gboolean evaluate(gpointer data)
         save(d, text, r);
         set_code(d, text);      /* the code view shows what was written */
     }
+    if (!r->error)              /* with an error the programs keep the last good one */
+        preview_write(d, text);
     st_result_free(r);
     g_free(label);
     g_free(text);
@@ -2770,16 +2818,18 @@ static const char css[] =
     ".st-theme-dialog .st-color > button { padding: 2px; min-height: 0; min-width: 0; }"
     /* drop-downs in the theme's colours, as the pills; their lists too */
     ".st-theme-dialog .st-dropdown > button { min-height: 0; padding: 1px 6px; font-size: 9pt;"
-    "  border: none; box-shadow: none; border-radius: 6px; background: var(--st-button);"
+    "  border: none; box-shadow: none; border-radius: 6px; background: var(--st-frame-hover);"
     "  color: var(--st-text-body); }"
     ".st-theme-dialog .st-dropdown > button:hover, .st-theme-dialog .st-dropdown > button:checked"
-    "  { background: var(--st-button-hover); color: var(--st-text-strong); }"
+    "  { background: color-mix(in srgb, var(--st-frame-hover) 85%, var(--st-text) 15%);"
+    "  color: var(--st-text-strong); }"
     ".st-theme-dialog .st-dropdown > button:disabled { background: none; color: var(--st-text-body); }"
-    ".st-theme-dialog .st-dropdown popover > contents { background: var(--st-popover);"
-    "  color: var(--st-text-body); border-radius: 8px; padding: 4px; }"
+    ".st-theme-dialog .st-dropdown popover > contents { background: var(--st-frame);"
+    "  color: var(--st-text-body); border-radius: 8px; padding: 4px;"
+    "  box-shadow: 0 0 0 1px var(--st-menu-border), 0 2px 8px var(--st-shadow); }"
     ".st-theme-dialog .st-dropdown popover listview { background: transparent; }"
     ".st-theme-dialog .st-dropdown popover row { border-radius: 5px; padding: 3px 8px; font-size: 9pt; }"
-    ".st-theme-dialog .st-dropdown popover row:hover { background: var(--st-row-hover); }"
+    ".st-theme-dialog .st-dropdown popover row:hover { background: var(--st-frame-hover); }"
     ".st-theme-dialog .st-dropdown popover row:selected { background: var(--st-selection);"
     "  color: var(--st-accent-text); }"
     ".st-theme-dialog .st-expander { margin-top: 10px; }"
@@ -2811,6 +2861,7 @@ static void on_destroy(GtkWidget *w, gpointer data)
         g_source_remove(d->eval_id);
         evaluate(d);
     }
+    preview_remove(d);          /* back to the theme in use */
     GdkDisplay *disp = gdk_display_get_default();
     gtk_style_context_remove_provider_for_display(disp, stack_theme_css_provider(d->theme));
     stack_theme_close(d->theme);

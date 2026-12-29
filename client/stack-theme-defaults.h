@@ -128,7 +128,7 @@ static const float stack_theme_default_colors[][4] = {
     { 0.2147f, 0.2147f, 0.2129f, 1.0000f },  /* button-hover */
     { 0.2707f, 0.2707f, 0.2684f, 1.0000f },  /* button-checked */
     { 0.2893f, 0.2893f, 0.2869f, 1.0000f },  /* separator */
-    { 0.2987f, 0.2987f, 0.2962f, 1.0000f },  /* frame-hover */
+    { 0.2949f, 0.2949f, 0.2940f, 1.0000f },  /* frame-hover */
     { 0.0000f, 0.0000f, 0.0000f, 0.5500f },  /* shadow */
     { 1.0000f, 1.0000f, 1.0000f, 0.0600f },  /* highlight */
     { 1.0000f, 1.0000f, 1.0000f, 1.0000f },  /* text-strong */
@@ -215,7 +215,7 @@ static const char stack_theme_default_css[] =
     "--st-button-hover: #373736;"
     "--st-button-checked: #454544;"
     "--st-separator: #4a4a49;"
-    "--st-frame-hover: #4c4c4c;"
+    "--st-frame-hover: #4b4b4b;"
     "--st-shadow: rgba(0,0,0,0.549);"
     "--st-highlight: rgba(255,255,255,0.059);"
     "--st-text-strong: #ffffff;"

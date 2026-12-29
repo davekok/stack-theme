@@ -3,8 +3,12 @@
 #include "core/core.h"
 #include "stack-theme.h"
 
+#include <errno.h>
 #include <pwd.h>
+#include <signal.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #ifndef DATADIR
@@ -23,6 +27,8 @@ struct StackTheme {
     char *home;
     GPtrArray *monitors;
     guint reload_id;
+    gboolean follow_preview;    /* the theme in use, or a preview of another */
+    guint preview_check_id;     /* while previewing: is its dialog still there? */
 };
 
 const char *stack_theme_data_dir(void)
@@ -94,13 +100,76 @@ static char *default_path(const char *home)
     return g_build_filename(home, ".stack", "themes", "default.stack-theme", NULL);
 }
 
-/* The default theme, or the built-in one when there is none. A syntax
- * error loads the built-in colours and keeps the error. */
-static StResult *load_default(const char *home)
+/* ------------------------------------------------------------ previews */
+
+/* While the theme dialog is open it shows the theme selected in it, edits
+ * included, by writing it here; closing the dialog removes the file. The
+ * first line names the dialog's process: a preview whose dialog is gone
+ * (it crashed) is ignored. In the session's private runtime folder, so it
+ * never outlives the login. Internal: the dialog is part of the library. */
+char *stack_theme_preview_dir_(void)
 {
+    return g_build_filename(g_get_user_runtime_dir(), "stack-theme", NULL);
+}
+
+char *stack_theme_preview_path_(void)
+{
+    return g_build_filename(g_get_user_runtime_dir(), "stack-theme", "preview.stack-theme", NULL);
+}
+
+static gboolean dialog_running(long pid)
+{
+    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM))
+        return FALSE;
+    char *comm_path = g_strdup_printf("/proc/%ld/comm", pid), *comm = NULL;
+    gboolean ok = g_file_get_contents(comm_path, &comm, NULL, NULL) &&
+                  g_str_has_prefix(comm, "stack-theme-dia");   /* comm is cut to 15 */
+    g_free(comm_path);
+    g_free(comm);
+    return ok;
+}
+
+/* The preview, or NULL when there is none to show. *pid gets its dialog. */
+static StResult *load_preview(const char *home, long *pid)
+{
+    char *path = stack_theme_preview_path_(), *text = NULL;
+    gsize len = 0;
+    StResult *r = NULL;
+    *pid = 0;
+    if (g_file_get_contents(path, &text, &len, NULL) &&
+        sscanf(text, "// stack-theme preview %ld", pid) == 1 && dialog_running(*pid)) {
+        StOptions o;
+        fill_options(&o, home, 0);
+        r = st_load_text(text, len, path, &o);
+    }
+    g_free(text);
+    g_free(path);
+    return r;
+}
+
+static gboolean on_preview_check(gpointer data);
+
+/* The default theme, or the built-in one when there is none; first a
+ * preview, for a StackTheme that follows them. A syntax error loads the
+ * built-in colours and keeps the error. */
+static StResult *load_default(StackTheme *t)
+{
+    if (t->follow_preview) {
+        long pid;
+        StResult *r = load_preview(t->home, &pid);
+        if (r) {
+            if (!t->preview_check_id)
+                t->preview_check_id = g_timeout_add_seconds(2, on_preview_check, t);
+            return r;
+        }
+    }
+    if (t->preview_check_id) {
+        g_source_remove(t->preview_check_id);
+        t->preview_check_id = 0;
+    }
     StOptions o;
-    fill_options(&o, home, 0);
-    char *path = default_path(home);
+    fill_options(&o, t->home, 0);
+    char *path = default_path(t->home);
     StResult *r = access(path, F_OK) == 0 ? st_load_file(path, &o) : st_load_builtin(&o);
     g_free(path);
     return r;
@@ -114,7 +183,7 @@ static gboolean on_reload(gpointer data)
 {
     StackTheme *t = data;
     t->reload_id = 0;
-    StResult *r = load_default(t->home);
+    StResult *r = load_default(t);
     /* a syntax error keeps the last good theme */
     if (r->error && t->res && !t->res->error) {
         g_warning("stack-theme: %s", r->error);
@@ -137,6 +206,24 @@ static void on_changed(GFileMonitor *m, GFile *file, GFile *other, GFileMonitorE
     if (t->reload_id)
         g_source_remove(t->reload_id);
     t->reload_id = g_timeout_add(150, on_reload, t);
+}
+
+/* A dialog that died without removing its preview: back to the theme in use. */
+static gboolean on_preview_check(gpointer data)
+{
+    StackTheme *t = data;
+    char *path = stack_theme_preview_path_(), *head = NULL;
+    long pid = 0;
+    if (g_file_get_contents(path, &head, NULL, NULL))
+        sscanf(head, "// stack-theme preview %ld", &pid);
+    g_free(head);
+    g_free(path);
+    if (dialog_running(pid))
+        return G_SOURCE_CONTINUE;
+    t->preview_check_id = 0;
+    if (!t->reload_id)
+        t->reload_id = g_idle_add(on_reload, t);
+    return G_SOURCE_REMOVE;
 }
 
 static void watch_dir(StackTheme *t, GHashTable *seen, const char *dir)
@@ -171,6 +258,12 @@ static void watch(StackTheme *t)
     char *dir = g_build_filename(t->home, ".stack", "themes", NULL);
     watch_dir(t, seen, dir);
     g_free(dir);
+    if (t->follow_preview) {
+        dir = stack_theme_preview_dir_();
+        g_mkdir_with_parents(dir, 0700);
+        watch_dir(t, seen, dir);
+        g_free(dir);
+    }
     for (char **p = t->res ? t->res->chain : NULL; p && *p; p++) {
         if (**p != '/')
             continue;
@@ -203,7 +296,9 @@ StackTheme *stack_theme_open(StackThemeChanged cb, void *user)
     t->cb = cb;
     t->user = user;
     t->home = g_strdup(g_get_home_dir());
-    StResult *r = load_default(t->home);
+    /* the session helper draws the wallpaper and borders of the theme in use */
+    t->follow_preview = !g_getenv("STACK_THEME_NO_PREVIEW");
+    StResult *r = load_default(t);
     if (r->error)
         g_warning("stack-theme: %s", r->error);
     set_result(t, r);
@@ -256,6 +351,8 @@ void stack_theme_close(StackTheme *t)
         return;
     if (t->reload_id)
         g_source_remove(t->reload_id);
+    if (t->preview_check_id)
+        g_source_remove(t->preview_check_id);
     g_ptr_array_unref(t->monitors);
     g_clear_object(&t->provider);
     st_result_free(t->res);
@@ -338,6 +435,18 @@ char *stack_theme_css(StackTheme *t)
             g_string_append_printf(s, "  --st-%s: %s;\n", st_font_names[k], v);
     }
     g_string_append(s, "}\n");
+    /* GTK's own widgets show Adwaita's blue where they mark something on or
+     * chosen. Its colours can't be renamed from outside (4.18 ignores both
+     * @define-color and custom properties), so these rules name the widgets.
+     * Below a program's own CSS, which still wins. */
+    g_string_append(s,
+        "switch:checked { background-color: var(--st-accent); }\n"
+        "checkbutton check:checked, checkbutton radio:checked, checkbutton check:indeterminate,"
+        " checkbutton radio:indeterminate { background-color: var(--st-accent); color: var(--st-accent-text); }\n"
+        "scale highlight, progressbar progress, levelbar block.filled { background-color: var(--st-accent); }\n"
+        "button.suggested-action { background-color: var(--st-accent); color: var(--st-accent-text); }\n"
+        "button.suggested-action:hover { background-color: var(--st-accent-hover); }\n"
+        "selection { background-color: var(--st-selection); color: var(--st-text-strong); }\n");
     return g_string_free(s, FALSE);
 }
 

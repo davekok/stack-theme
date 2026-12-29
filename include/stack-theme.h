@@ -49,7 +49,10 @@ typedef void (*StackThemeChanged)(StackTheme *t, void *user);
 
 /* The user's default theme, watched in the GLib main loop. cb is required;
  * it runs after the CSS provider has been reloaded, and only when the
- * colours or the background really changed. */
+ * colours or the background really changed. While the theme dialog is open
+ * this is the theme selected in it, edits included; closing the dialog goes
+ * back to the default theme. With STACK_THEME_NO_PREVIEW set it is always
+ * the default theme. */
 STACK_THEME_API StackTheme *stack_theme_open(StackThemeChanged cb, void *user);
 /* Any theme file, not watched (dialog previews, `stack-theme check`). NULL
  * only when the file can't be read; a syntax error gives the built-in
@@ -76,7 +79,8 @@ STACK_THEME_API StackThemeColor   stack_theme_bg_color(StackTheme *t);
 STACK_THEME_API const char       *stack_theme_error(StackTheme *t);    /* syntax error or NULL */
 STACK_THEME_API const char *const *stack_theme_warnings(StackTheme *t); /* NULL-terminated */
 
-/* CSS: ":root { --st-frame: #353535; …; --st-font-ui: Sans; --st-size-body: 9.5pt; }" */
+/* CSS: ":root { --st-frame: #353535; …; --st-font-ui: Sans; --st-size-body: 9.5pt; }"
+ * and a few rules giving GTK's own widgets the accent and selection colours. */
 STACK_THEME_API char             *stack_theme_css(StackTheme *t);      /* g_free() it */
 STACK_THEME_API GtkStyleProvider *stack_theme_css_provider(StackTheme *t);
 STACK_THEME_API gboolean          stack_theme_prefer_dark(StackTheme *t);

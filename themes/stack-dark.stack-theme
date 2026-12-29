@@ -46,7 +46,7 @@ derived {
     button-hover   = mix(base, text, 23%);
     button-checked = mix(base, text, 29%);
     separator      = mix(base, text, 31%);
-    frame-hover    = mix(base, text, 32%);
+    frame-hover    = mix(frame, text, 12%);
 
     shadow         = alpha(#000000, 55%);
     highlight      = alpha(#ffffff, 6%);

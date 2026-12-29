@@ -245,7 +245,11 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: stack-theme session\n");
         return 2;
     }
+    /* the wallpaper and borders are the theme in use, not the dialog's
+     * preview: the dialog shows its own of the wallpaper */
+    g_setenv("STACK_THEME_NO_PREVIEW", "1", TRUE);
     theme = stack_theme_open(on_changed, NULL);
+    g_unsetenv("STACK_THEME_NO_PREVIEW");
     if (stack_theme_error(theme))
         g_warning("%s", stack_theme_error(theme));
     apply();
