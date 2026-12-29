@@ -5,6 +5,8 @@ reads it, and a command-line tool. StackTask, StackTerm, StackFolder and
 StackGreeter use it, through a small header that keeps them working when it
 isn't installed.
 
+![The theme dialog: the themes on the left, and for Stack Dark, the one in use, its colours, terminal colours and background](docs/screenshot.png)
+
 A theme has a few **primary** colours (frame, base, text, accent, danger,
 warning and the 16 terminal colours) and **derived** colours, each a formula
 over the others:
