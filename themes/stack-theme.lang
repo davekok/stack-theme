@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stack theme files, for GtkSourceView (the theme dialog's Code view) -->
+<language id="stack-theme" name="Stack theme" version="2.0" _section="Other">
+  <metadata>
+    <property name="globs">*.stack-theme</property>
+    <property name="line-comment-start">//</property>
+    <property name="block-comment-start">/*</property>
+    <property name="block-comment-end">*/</property>
+  </metadata>
+  <styles>
+    <style id="comment" name="Comment" map-to="def:comment"/>
+    <style id="string" name="String" map-to="def:string"/>
+    <style id="keyword" name="Keyword" map-to="def:keyword"/>
+    <style id="block" name="Block" map-to="def:type"/>
+    <style id="color" name="Colour" map-to="def:special-constant"/>
+    <style id="number" name="Number" map-to="def:number"/>
+    <style id="function" name="Function" map-to="def:function"/>
+    <style id="escape" name="Escape" map-to="def:special-char"/>
+  </styles>
+  <definitions>
+    <context id="string" style-ref="string" end-at-line-end="true">
+      <start>"</start>
+      <end>"</end>
+      <include>
+        <context id="escape" style-ref="escape">
+          <match>\\["\\nt]</match>
+        </context>
+      </include>
+    </context>
+    <context id="stack-theme">
+      <include>
+        <context ref="def:c-like-comment"/>
+        <context ref="def:c-like-comment-multiline"/>
+        <context ref="string"/>
+        <context id="block" style-ref="block">
+          <prefix>^\s*</prefix>
+          <suffix>(?=\s*\{)</suffix>
+          <keyword>primary</keyword>
+          <keyword>derived</keyword>
+          <keyword>background</keyword>
+        </context>
+        <context id="keyword" style-ref="keyword">
+          <prefix>^\s*</prefix>
+          <keyword>name</keyword>
+          <keyword>extends</keyword>
+          <keyword>image</keyword>
+          <keyword>mode</keyword>
+          <keyword>color</keyword>
+        </context>
+        <context id="color" style-ref="color">
+          <match>#[0-9A-Za-z_-]+</match>
+        </context>
+        <context id="function" style-ref="function">
+          <match>[A-Za-z_][A-Za-z0-9_-]*(?=\()</match>
+        </context>
+        <context id="number" style-ref="number">
+          <match>(?&lt;![A-Za-z0-9_-])[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?(%|[A-Za-z]+)?</match>
+        </context>
+      </include>
+    </context>
+  </definitions>
+</language>

@@ -1,0 +1,3 @@
+# The library goes with the themes and tools: the Stack apps load it at run
+# time (dlopen), and only this package's own programs link it.
+stack-theme: package-name-doesnt-match-sonames libstacktheme0

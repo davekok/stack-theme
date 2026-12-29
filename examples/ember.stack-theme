@@ -1,0 +1,36 @@
+// Ember: warm surfaces and a terminal palette of its own, built by rotating
+// a few base hues instead of typing sixteen colours.
+
+name "Ember";
+extends "stack-dark";
+
+primary {
+    frame   = #3a302b;
+    base    = #120d0b;
+    text    = #f0e6dc;
+    accent  = #d9773f;
+    danger  = #c8323c;
+    warning = #e0a526;
+
+    red     = #c8504a;        // helpers for the palette below
+    bright  = 12%;
+}
+
+derived {
+    term-1  = red;
+    term-2  = rotate(red, 110);
+    term-3  = rotate(red, 60);
+    term-4  = rotate(red, 230);
+    term-5  = rotate(red, 300);
+    term-6  = rotate(red, 170);
+    term-9  = lighten(term-1, bright);
+    term-10 = lighten(term-2, bright);
+    term-11 = lighten(term-3, bright);
+    term-12 = lighten(term-4, bright);
+    term-13 = lighten(term-5, bright);
+    term-14 = lighten(term-6, bright);
+    term-0  = mix(base, frame, 50%);
+    term-8  = mix(frame, text, 30%);
+    term-7  = mix(text, frame, 20%);
+    term-15 = text;
+}

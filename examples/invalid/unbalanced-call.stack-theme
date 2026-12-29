@@ -1,0 +1,5 @@
+// Syntax error: the call's '(' is never closed before ';'.
+// Expected: unbalanced-call.stack-theme:4:36: expected ')' before ';' (the '(' at 4:19)
+derived {
+    text-dim = mix(text, frame, 30%;
+}

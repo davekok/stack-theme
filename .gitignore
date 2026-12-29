@@ -1,0 +1,9 @@
+build/
+debian/.debhelper/
+debian/stack-theme/
+debian/stack-theme-dev/
+debian/tmp/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+debian/*.debhelper.log

@@ -1,0 +1,24 @@
+// Ocean: a teal accent, a blue-grey frame and a wallpaper of your own.
+
+name "Ocean";
+extends "stack-dark";
+
+background {
+    image "~/.stack/backgrounds/ocean.jpg";  // the login screen reads only
+                                             // ~/.stack/backgrounds and /usr/share
+    mode  fill;
+    color #10202a;                  // shown while the image loads, or if missing
+}
+
+primary {
+    accent = #2a9d8f;
+    frame  = #2f3a3d;
+    base   = #071014;
+}
+
+derived {
+    step         = 6%;              // a helper: not a key, just a name
+    accent-hover = lighten(accent, step);
+    active       = lighten(accent, step);
+    focus-ring   = mix(accent, #ffffff, 40%);
+}

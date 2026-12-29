@@ -1,0 +1,6 @@
+// Syntax error: the "primary" block is never closed.
+// Expected: unclosed-block.stack-theme:5:9: '{' is not closed
+name "Broken";
+
+primary {
+    accent = #2f6db0;

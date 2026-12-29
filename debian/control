@@ -1,0 +1,35 @@
+Source: stack-theme
+Section: x11
+Priority: optional
+Maintainer: Dave Kok <email@davekok.nl>
+Build-Depends: debhelper-compat (= 13), pkg-config, libgtk-4-dev, libgtksourceview-5-dev, libacl1-dev, re2c, lemon
+Standards-Version: 4.7.0
+Homepage: https://github.com/davekok/stack-theme
+Vcs-Browser: https://github.com/davekok/stack-theme
+Vcs-Git: https://github.com/davekok/stack-theme.git
+Rules-Requires-Root: no
+
+Package: stack-theme
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: swaybg
+Description: colour themes of the Stack desktop
+ The Stack desktop's apps (StackTask, StackTerm, StackFolder and
+ StackGreeter) take their colours from a theme: a small text file with a few
+ primary colours and the colours derived from them, a background and the
+ terminal palette. The apps follow a change of theme at once; without this
+ package they keep their built-in colours.
+ .
+ This package holds the library the apps load, the predefined themes (Stack
+ Dark, Stack Dark Green, Stack Light), the stack-theme command, the theme
+ dialog, and the session helper that keeps the wallpaper (swaybg) and
+ labwc's window colours in step with the theme.
+
+Package: stack-theme-dev
+Section: libdevel
+Architecture: any
+Depends: stack-theme (= ${binary:Version}), libgtk-4-dev, ${misc:Depends}
+Description: colour themes of the Stack desktop (development files)
+ Headers, the shared library link and the pkg-config file, for programs
+ that link libstacktheme directly. The Stack apps don't need it: they load
+ the library at run time through a small header they carry themselves.

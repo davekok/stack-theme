@@ -1,0 +1,7 @@
+// Syntax error: a statement must end in ';' or a block.
+// Expected: missing-semicolon.stack-theme:7:1: expected ';' before '}'
+name "Broken";
+
+primary {
+    accent = #2f6db0
+}

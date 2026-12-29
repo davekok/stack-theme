@@ -1,0 +1,35 @@
+// From the future: a theme written for a later stack-theme. It parses with
+// version 1, which skips what it doesn't know, with a warning each, and
+// inherits instead. `stack-theme check from-the-future.stack-theme` gives:
+//
+//   :15:1  unknown statement 'author', skipped
+//   :17:1  unknown block 'font', skipped
+//   :27:5  unknown statement 'corner-radius' in 'derived', skipped
+//   :31:20 unknown function 'oklch'
+//   :32:20 not one expression, 'accent-hover' inherited
+//   :33:20 dimension '2px' isn't understood, 'separator' inherited
+//   :34:5  'accent' set twice, the later one counts
+
+name "From the Future";
+extends "stack-dark";
+author "someone";
+
+font ui {
+    family "Inter";
+    size   9.5pt;
+}
+
+primary {
+    frame = #303030;
+}
+
+derived {
+    corner-radius 8px;
+}
+
+primary {
+    accent       = oklch(0.55, 0.12, 250);
+    accent-hover = accent + 5%;
+    separator    = 2px;
+    accent       = #3a6fb0;
+}

@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+libdir=@LIBDIR@
+includedir=@INCDIR@
+
+Name: stacktheme
+Description: The colour theme of the Stack desktop
+Version: @VERSION@
+Requires: gtk4
+Libs: -L${libdir} -lstacktheme
+Cflags: -I${includedir}

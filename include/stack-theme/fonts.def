@@ -1,0 +1,19 @@
+/* The font keys of a Stack theme: FONT(id, "name", type, "default", "use").
+ *
+ * Like keys.def, this list is ABI: append only. type is FAMILY (a font
+ * family name; "" means the program's own default) or SIZE (points).
+ * Theme files can't set these yet; every lookup returns the default.
+ */
+FONT(FONT_UI,     "font-ui",     FAMILY, "Sans",      "all UI text")
+FONT(FONT_MONO,   "font-mono",   FAMILY, "monospace", "fixed-width UI text")
+FONT(FONT_TERM,   "font-term",   FAMILY, "",          "terminal; empty: the system monospace")
+FONT(SIZE_TINY,   "size-tiny",   SIZE,   "6",         "activity dot")
+FONT(SIZE_MINI,   "size-mini",   SIZE,   "6.5",       "smallest marks")
+FONT(SIZE_XSMALL, "size-xsmall", SIZE,   "8",         "day names, permission bits")
+FONT(SIZE_SMALL,  "size-small",  SIZE,   "8.5",       "preview text")
+FONT(SIZE_LABEL,  "size-label",  SIZE,   "9",         "titles, hints, labels")
+FONT(SIZE_BODY,   "size-body",   SIZE,   "9.5",       "rows, search, lists")
+FONT(SIZE_NORMAL, "size-normal", SIZE,   "10",        "login screen")
+FONT(SIZE_TITLE,  "size-title",  SIZE,   "10.5",      "names in headers")
+FONT(SIZE_LARGE,  "size-large",  SIZE,   "11",        "large labels")
+FONT(SIZE_XLARGE, "size-xlarge", SIZE,   "12",        "empty-page titles")

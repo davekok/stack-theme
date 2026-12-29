@@ -1,0 +1,9 @@
+// Stack Dark Green: one line changes the accent; hover, selection, focus
+// ring, drop target and the active icon colour all follow from it.
+
+name "Stack Dark Green";
+extends "stack-dark";
+
+primary {
+    accent = #2e8b57;
+}

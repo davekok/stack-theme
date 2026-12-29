@@ -1,0 +1,4 @@
+usr/bin
+usr/lib/*/libstacktheme.so.*
+usr/lib/stack-theme
+usr/share/stack-theme

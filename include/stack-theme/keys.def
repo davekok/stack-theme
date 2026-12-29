@@ -1,0 +1,86 @@
+/* The colour keys of a Stack theme: KEY(id, "name", kind, "what it colours").
+ *
+ * This list is the library's ABI. New keys are only ever appended; a key is
+ * never removed, renamed or moved. kind is PRIMARY (a colour picked by hand,
+ * shown with a colour button in the dialog) or DERIVED (a formula over other
+ * colours). Their values, primaries included, come from the built-in theme,
+ * themes/stack-dark.stack-theme.
+ */
+
+/* primaries */
+KEY(FRAME,          "frame",          PRIMARY, "window frames, title bars, cards")
+KEY(BASE,           "base",           PRIMARY, "insets, lists, terminal background")
+KEY(TEXT,           "text",           PRIMARY, "ordinary text")
+KEY(ACCENT,         "accent",         PRIMARY, "selection, default buttons, focus")
+KEY(DANGER,         "danger",         PRIMARY, "destructive actions, errors")
+KEY(WARNING,        "warning",        PRIMARY, "activity, warnings")
+KEY(TERM_0,         "term-0",         PRIMARY, "terminal black")
+KEY(TERM_1,         "term-1",         PRIMARY, "terminal red")
+KEY(TERM_2,         "term-2",         PRIMARY, "terminal green")
+KEY(TERM_3,         "term-3",         PRIMARY, "terminal yellow")
+KEY(TERM_4,         "term-4",         PRIMARY, "terminal blue")
+KEY(TERM_5,         "term-5",         PRIMARY, "terminal magenta")
+KEY(TERM_6,         "term-6",         PRIMARY, "terminal cyan")
+KEY(TERM_7,         "term-7",         PRIMARY, "terminal white")
+KEY(TERM_8,         "term-8",         PRIMARY, "terminal bright black")
+KEY(TERM_9,         "term-9",         PRIMARY, "terminal bright red")
+KEY(TERM_10,        "term-10",        PRIMARY, "terminal bright green")
+KEY(TERM_11,        "term-11",        PRIMARY, "terminal bright yellow")
+KEY(TERM_12,        "term-12",        PRIMARY, "terminal bright blue")
+KEY(TERM_13,        "term-13",        PRIMARY, "terminal bright magenta")
+KEY(TERM_14,        "term-14",        PRIMARY, "terminal bright cyan")
+KEY(TERM_15,        "term-15",        PRIMARY, "terminal bright white")
+
+/* surfaces */
+KEY(PREVIEW,        "preview",        DERIVED, "file preview background")
+KEY(SIDE_2,         "side-2",         DERIVED, "second side panel")
+KEY(SIDE_1,         "side-1",         DERIVED, "first side panel")
+KEY(LIST_HOVER,     "list-hover",     DERIVED, "list row under the pointer")
+KEY(MENU_BORDER,    "menu-border",    DERIVED, "menu and OSD borders, menu separators")
+KEY(SURFACE,        "surface",        DERIVED, "login screen backdrop")
+KEY(FIELD,          "field",          DERIVED, "text entries")
+KEY(ROW_HOVER,      "row-hover",      DERIVED, "side panel row under the pointer")
+KEY(FIELD_HOVER,    "field-hover",    DERIVED, "entry or dropdown under the pointer")
+KEY(POPOVER,        "popover",        DERIVED, "popover background")
+KEY(BUTTON,         "button",         DERIVED, "buttons")
+KEY(BUTTON_HOVER,   "button-hover",   DERIVED, "button under the pointer")
+KEY(BUTTON_CHECKED, "button-checked", DERIVED, "pressed toggle button")
+KEY(SEPARATOR,      "separator",      DERIVED, "separators")
+KEY(FRAME_HOVER,    "frame-hover",    DERIVED, "title bar button under the pointer")
+KEY(SHADOW,         "shadow",         DERIVED, "drop shadows")
+KEY(HIGHLIGHT,      "highlight",      DERIVED, "thin light edge around cards")
+
+/* text */
+KEY(TEXT_STRONG,    "text-strong",    DERIVED, "selected and emphasised text")
+KEY(TEXT_BODY,      "text-body",      DERIVED, "body text in lists and tiles")
+KEY(TEXT_DIM,       "text-dim",       DERIVED, "secondary text")
+KEY(TEXT_BACKDROP,  "text-backdrop",  DERIVED, "text in an inactive window")
+KEY(TEXT_MUTED,     "text-muted",     DERIVED, "labels, keys, day names")
+KEY(TEXT_FAINT,     "text-faint",     DERIVED, "placeholders, quiet icons")
+KEY(TEXT_DISABLED,  "text-disabled",  DERIVED, "disabled text")
+
+/* accent */
+KEY(ACCENT_HOVER,   "accent-hover",   DERIVED, "accent button under the pointer")
+KEY(ACCENT_TEXT,    "accent-text",    DERIVED, "text on the accent")
+KEY(SELECTION,      "selection",      DERIVED, "selected text background")
+KEY(FOCUS_RING,     "focus-ring",     DERIVED, "keyboard focus outline")
+KEY(FOCUS_BG,       "focus-bg",       DERIVED, "keyboard focus background")
+KEY(DROP,           "drop",           DERIVED, "drop target")
+KEY(INFO,           "info",           DERIVED, "information icon")
+KEY(ACTIVE,         "active",         DERIVED, "switched-on icon")
+
+/* status */
+KEY(DANGER_HOVER,   "danger-hover",   DERIVED, "destructive button under the pointer")
+KEY(DANGER_TEXT,    "danger-text",    DERIVED, "shut down icon, error message")
+KEY(ERROR_TEXT,     "error-text",     DERIVED, "error text in lists and dialogs")
+KEY(ERROR_BG,       "error-bg",       DERIVED, "entry with an invalid value")
+KEY(FOLDER_MARK,    "folder-mark",    DERIVED, "StackFolder's red marks")
+
+/* terminal */
+KEY(TERM_BG,        "term-bg",        DERIVED, "terminal background")
+KEY(TERM_FG,        "term-fg",        DERIVED, "terminal text")
+KEY(TERM_CURSOR,    "term-cursor",    DERIVED, "terminal cursor")
+KEY(TERM_PROMPT,    "term-prompt",    DERIVED, "StackTerm's prompt marker")
+
+/* added in 0.1.0, after the list above */
+KEY(DANGER_FILL_TEXT, "danger-fill-text", DERIVED, "text on a destructive fill: delete under the pointer")

@@ -1,0 +1,47 @@
+# Today's hard-coded colours (audit of 2026-12-29), by the key that replaces them.
+# test-core reports how far Stack Dark is from each (OKLab distance).
+frame #353535
+base #000000
+text #eeeeec
+accent #2f6db0
+danger #c01c28
+warning #e5a50a
+preview #0a0a0a
+side-2 #0e0e0e
+side-1 #141414
+list-hover #161616
+menu-border #1b1b1b
+surface #1e1e1e
+field #1e1e1e
+row-hover #222222
+field-hover #262626
+popover #262626
+button #2e2e2e
+button-hover #363636
+button-checked #464646
+separator #4a4a4a
+frame-hover #4c4c4c
+text-strong #ffffff
+text-body #d8d8d6 #dcdcda #cfcfcd
+text-dim #a8a8a6
+text-backdrop #919190
+text-muted #8a8a88 #9a9a98
+text-faint #6e6e6c #7c7c7a
+text-disabled #5c5c5a
+accent-hover #3a7cc2 #3a7bc2
+accent-text #ffffff
+selection #3d5a80
+focus-ring #8ab4e8
+focus-bg #1e2a3a
+drop #2d5a8c
+info #3584e4
+active #78aeed
+danger-hover #e01b24
+danger-text #f66151
+danger-fill-text #ffffff
+error-text #f08a8a
+error-bg #5a1e22
+folder-mark #ff4f4f
+term-bg #000000
+term-fg #d8d8d8
+term-prompt #d97757

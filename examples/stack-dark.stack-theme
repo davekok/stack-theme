@@ -1,0 +1,86 @@
+// Stack Dark: the look of Stack before themes, from six primaries.
+//
+// This is the built-in theme: every key in keys.def is set here, and other
+// themes inherit from it. Only the primaries are hex values; everything else
+// is a formula over them. The amounts are a first fit to the old hand-picked
+// colours (phase 0 of PLAN.md refines them to within ΔE 0.02).
+
+name "Stack Dark";
+
+background {
+    image "/usr/share/images/desktop-base/default";
+    mode  fill;
+    color mix(base, frame, 57%);
+}
+
+primary {
+    frame   = #353535;   // window frames, title bars, cards
+    base    = #000000;   // insets, lists, terminal
+    text    = #eeeeec;
+    accent  = #2f6db0;
+    danger  = #c01c28;
+    warning = #e5a50a;
+
+    // terminal palette: Tango
+    term-0  = #2e3436;  term-1  = #cc0000;  term-2  = #4e9a06;  term-3  = #c4a000;
+    term-4  = #3465a4;  term-5  = #75507b;  term-6  = #06989a;  term-7  = #d3d7cf;
+    term-8  = #555753;  term-9  = #ef2929;  term-10 = #8ae234;  term-11 = #fce94f;
+    term-12 = #729fcf;  term-13 = #ad7fa8;  term-14 = #34e2e2;  term-15 = #eeeeec;
+}
+
+derived {
+    // surfaces, darkest to lightest: base blended towards frame
+    preview        = mix(base, frame, 19%);
+    side-2         = mix(base, frame, 26%);
+    side-1         = mix(base, frame, 38%);
+    list-hover     = mix(base, frame, 42%);
+    menu-border    = mix(base, frame, 51%);
+    surface        = mix(base, frame, 57%);
+    field          = surface;
+    row-hover      = mix(base, frame, 64%);
+
+    // raised things: base blended towards text
+    field-hover    = mix(base, text, 16%);
+    popover        = field-hover;
+    button         = mix(base, text, 19%);
+    button-hover   = mix(base, text, 23%);
+    button-checked = mix(base, text, 29%);
+    separator      = mix(base, text, 31%);
+    frame-hover    = mix(base, text, 32%);
+
+    shadow         = alpha(#000000, 55%);
+    highlight      = alpha(#ffffff, 6%);
+
+    // text, brightest to dimmest
+    text-strong    = contrast(base, #ffffff, #000000);
+    text-body      = mix(text, frame, 12%);
+    text-dim       = mix(text, frame, 38%);
+    text-backdrop  = mix(base, text, 61%);
+    text-muted     = mix(base, text, 58%);
+    text-faint     = mix(base, text, 46%);
+    text-disabled  = mix(text, frame, 79%);
+
+    // accent
+    accent-hover   = lighten(accent, 5%);
+    accent-text    = contrast(accent, #ffffff, #000000);
+    selection      = mix(frame, accent, 64%);
+    focus-ring     = mix(accent, #ffffff, 47%);
+    focus-bg       = mix(base, accent, 38%);
+    drop           = mix(accent, frame, 31%);
+    info           = saturate(lighten(accent, 9%), 35%);
+    active         = lighten(accent, 21%);
+
+    // status
+    danger-hover   = saturate(lighten(danger, 6%), 15%);
+    danger-text    = lighten(danger, 16%);
+    danger-fill-text = contrast(danger, #ffffff, #000000);
+    error-text     = lighten(danger, 30%);
+    error-bg       = mix(base, danger, 50%);
+    folder-mark    = lighten(danger, 15%);
+
+    // terminal
+    term-bg        = base;
+    term-fg        = mix(base, text, 91%);
+    term-cursor    = term-fg;
+    term-prompt    = mix(text, danger, 58%);
+}

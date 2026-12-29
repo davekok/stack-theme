@@ -1,0 +1,13 @@
+stack-theme (0.1.0) trixie; urgency=medium
+
+  * First release: colour themes for the Stack desktop. A theme file holds a
+    few primary colours and the colours derived from them, a background and
+    the terminal palette; the apps follow a change of theme at once.
+  * Predefined themes Stack Dark, Stack Dark Green and Stack Light.
+  * The theme dialog: make and edit themes, with a colour picker, the
+    background, the derived colours and the theme file itself.
+  * The login screen can show your theme, when you switch that on.
+  * stack-theme session keeps swaybg and labwc's window colours in step with
+    the theme.
+
+ -- Dave Kok <email@davekok.nl>  Tue, 29 Dec 2026 12:40:00 +0100

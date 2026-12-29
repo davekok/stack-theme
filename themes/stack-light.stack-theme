@@ -1,0 +1,34 @@
+// Stack Light: the same formulas as Stack Dark, with light primaries.
+//
+// Most derived colours follow by themselves: "base blended towards frame"
+// is a light grey now instead of a dark one. Only the few formulas that
+// assume a dark theme are replaced.
+
+name "Stack Light";
+extends "stack-dark";
+
+background {
+    color mix(base, frame, 40%);
+}
+
+primary {
+    frame   = #d8d8d6;
+    base    = #ffffff;
+    text    = #1e1e1e;
+    accent  = #1c64c8;
+    danger  = #c01c28;
+    warning = #b37a00;
+
+    // a palette that reads on white
+    term-0  = #1e1e1e;  term-7  = #8a8a88;
+    term-8  = #5c5c5a;  term-15 = #2e3436;
+}
+
+derived {
+    shadow     = alpha(#000000, 25%);
+    highlight  = alpha(#000000, 6%);
+    focus-ring = mix(accent, base, 40%);
+    focus-bg   = mix(base, accent, 12%);
+    selection  = mix(base, accent, 30%);
+    error-bg   = mix(base, danger, 15%);
+}
