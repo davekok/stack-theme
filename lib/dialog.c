@@ -1094,6 +1094,7 @@ static void draw_preview(GtkDrawingArea *a, cairo_t *cr, int AW, int AH, gpointe
 
 char *stack_theme_preview_dir_(void);       /* lib/stack-theme.c */
 char *stack_theme_preview_path_(void);
+char *stack_theme_preview_header_(void);
 
 /* Every Stack program shows the theme selected here, as it is now, until
  * the dialog closes: the library reads it from the preview file. */
@@ -1106,7 +1107,9 @@ static void preview_write(Dlg *d, const char *generated)
             g_file_get_contents(d->sel_path, &own, NULL, NULL);
         body = own ? own : "";     /* none: the built-in theme */
     }
-    char *text = g_strdup_printf("// stack-theme preview %ld\n%s", (long)getpid(), body);
+    char *head = stack_theme_preview_header_();
+    char *text = g_strconcat(head, body, NULL);
+    g_free(head);
     g_free(own);
     if (g_strcmp0(text, d->preview_text) == 0) {
         g_free(text);

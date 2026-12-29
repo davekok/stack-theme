@@ -3,9 +3,7 @@
 #include "core/core.h"
 #include "stack-theme.h"
 
-#include <errno.h>
 #include <pwd.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -104,9 +102,12 @@ static char *default_path(const char *home)
 
 /* While the theme dialog is open it shows the theme selected in it, edits
  * included, by writing it here; closing the dialog removes the file. The
- * first line names the dialog's process: a preview whose dialog is gone
- * (it crashed) is ignored. In the session's private runtime folder, so it
- * never outlives the login. Internal: the dialog is part of the library. */
+ * first line names the process showing the dialog, with its start time:
+ * a preview whose process is gone (it crashed) is ignored, even when its
+ * pid has been reused. The dialog runs in its own process (stack-theme
+ * dialog) or inside a program (StackTask's Theme…). In the session's
+ * private runtime folder, so it never outlives the login. Internal: the
+ * dialog is part of the library. */
 char *stack_theme_preview_dir_(void)
 {
     return g_build_filename(g_get_user_runtime_dir(), "stack-theme", NULL);
@@ -117,16 +118,40 @@ char *stack_theme_preview_path_(void)
     return g_build_filename(g_get_user_runtime_dir(), "stack-theme", "preview.stack-theme", NULL);
 }
 
-static gboolean dialog_running(long pid)
+/* When the process started, in clock ticks since boot (field 22 of
+ * /proc/PID/stat); 0 when it isn't running. */
+static unsigned long long process_start(long pid)
 {
-    if (pid <= 0 || (kill((pid_t)pid, 0) != 0 && errno != EPERM))
-        return FALSE;
-    char *comm_path = g_strdup_printf("/proc/%ld/comm", pid), *comm = NULL;
-    gboolean ok = g_file_get_contents(comm_path, &comm, NULL, NULL) &&
-                  g_str_has_prefix(comm, "stack-theme-dia");   /* comm is cut to 15 */
-    g_free(comm_path);
-    g_free(comm);
-    return ok;
+    if (pid <= 0)
+        return 0;
+    char *stat_path = g_strdup_printf("/proc/%ld/stat", pid), *stat = NULL;
+    unsigned long long start = 0;
+    if (g_file_get_contents(stat_path, &stat, NULL, NULL)) {
+        /* "PID (COMM) STATE ...": COMM may hold spaces and parentheses */
+        const char *p = strrchr(stat, ')');
+        if (p && sscanf(p + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u"
+                        " %*u %*u %*d %*d %*d %*d %*d %*d %llu", &start) != 1)
+            start = 0;
+    }
+    g_free(stat_path);
+    g_free(stat);
+    return start;
+}
+
+/* The preview's first line, for this process. */
+char *stack_theme_preview_header_(void)
+{
+    long pid = (long)getpid();
+    return g_strdup_printf("// stack-theme preview %ld %llu\n", pid, process_start(pid));
+}
+
+/* Is the process that wrote this preview still there? */
+static gboolean preview_alive(const char *text, long *pid)
+{
+    unsigned long long start = 0;
+    *pid = 0;
+    return text && sscanf(text, "// stack-theme preview %ld %llu", pid, &start) == 2 &&
+           start != 0 && process_start(*pid) == start;
 }
 
 /* The preview, or NULL when there is none to show. *pid gets its dialog. */
@@ -137,7 +162,7 @@ static StResult *load_preview(const char *home, long *pid)
     StResult *r = NULL;
     *pid = 0;
     if (g_file_get_contents(path, &text, &len, NULL) &&
-        sscanf(text, "// stack-theme preview %ld", pid) == 1 && dialog_running(*pid)) {
+        preview_alive(text, pid)) {
         StOptions o;
         fill_options(&o, home, 0);
         r = st_load_text(text, len, path, &o);
@@ -214,11 +239,10 @@ static gboolean on_preview_check(gpointer data)
     StackTheme *t = data;
     char *path = stack_theme_preview_path_(), *head = NULL;
     long pid = 0;
-    if (g_file_get_contents(path, &head, NULL, NULL))
-        sscanf(head, "// stack-theme preview %ld", &pid);
+    gboolean alive = g_file_get_contents(path, &head, NULL, NULL) && preview_alive(head, &pid);
     g_free(head);
     g_free(path);
-    if (dialog_running(pid))
+    if (alive)
         return G_SOURCE_CONTINUE;
     t->preview_check_id = 0;
     if (!t->reload_id)

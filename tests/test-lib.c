@@ -1,5 +1,6 @@
-/* Tests of the public API: loading, CSS, fonts, and a reload when the
- * default theme changes on disk. Runs in a scratch HOME. */
+/* Tests of the public API: loading, CSS, fonts, a reload when the default
+ * theme changes on disk, and the theme dialog's preview. Runs in a scratch
+ * HOME and runtime folder. */
 #include <stack-theme.h>
 
 #include <glib/gstdio.h>
@@ -24,16 +25,32 @@ static void on_changed(StackTheme *t, void *user)
 
 static gboolean on_timeout(gpointer d)
 {
-    (void)d;
+    *(guint *)d = 0;
     g_main_loop_quit(loop);
     return G_SOURCE_REMOVE;
 }
 
 static void wait_change(void)
 {
-    guint id = g_timeout_add(3000, on_timeout, NULL);
+    static guint id;
+    id = g_timeout_add(3000, on_timeout, &id);
     g_main_loop_run(loop);
-    g_source_remove(id);
+    if (id)
+        g_source_remove(id);
+}
+
+/* The preview's first line, as the dialog writes it: the pid and start
+ * time of the process showing the dialog. */
+static char *preview_header(long pid)
+{
+    char *path = g_strdup_printf("/proc/%ld/stat", pid), *stat = NULL;
+    unsigned long long start = 0;
+    if (g_file_get_contents(path, &stat, NULL, NULL))
+        sscanf(strrchr(stat, ')') + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u"
+               " %*u %*u %*d %*d %*d %*d %*d %*d %llu", &start);
+    g_free(path);
+    g_free(stat);
+    return g_strdup_printf("// stack-theme preview %ld %llu\n", pid, start);
 }
 
 static int byte(float x)
@@ -46,6 +63,9 @@ int main(void)
     char *home = g_dir_make_tmp("stack-theme-lib-XXXXXX", NULL);
     g_setenv("HOME", home, TRUE);
     g_setenv("STACK_THEME_DATADIR", "themes", TRUE);
+    char *run = g_build_filename(home, "run", NULL);
+    g_mkdir(run, 0700);
+    g_setenv("XDG_RUNTIME_DIR", run, TRUE);
     loop = g_main_loop_new(NULL, FALSE);
 
     /* no theme yet: the built-in one */
@@ -102,7 +122,60 @@ int main(void)
     g_file_set_contents(mine, "name \"Other\"; primary { accent = #0000ff; }", -1, NULL);
     wait_change();
     CHECK(changed == 3, "no callback for a theme that isn't the default");
+
+    /* a preview from a dialog in this process (as in StackTask, whose
+     * process isn't named after the dialog): shown while it is there */
+    char *pdir = g_build_filename(run, "stack-theme", NULL);
+    char *preview = g_build_filename(pdir, "preview.stack-theme", NULL);
+    g_mkdir_with_parents(pdir, 0700);
+    char *head = preview_header((long)getpid());
+    char *text = g_strconcat(head, "name \"Preview\"; primary { accent = #00ff00; }", NULL);
+    g_file_set_contents(preview, text, -1, NULL);
+    wait_change();
+    CHECK(changed == 4, "callback for a preview (%d)", changed);
+    CHECK(strcmp(stack_theme_name(t), "Preview") == 0, "shows the preview");
+
+    /* the dialog closed: back to the theme in use */
+    g_unlink(preview);
+    wait_change();
+    CHECK(changed == 5, "callback when the preview went (%d)", changed);
+    CHECK(strcmp(stack_theme_name(t), "Stack Light") == 0, "back to the theme in use");
+
+    /* left behind by a process that is gone, or whose pid was reused:
+     * ignored */
+    g_free(text);
+    text = g_strconcat("// stack-theme preview 999999999 12345\n",
+                       "name \"Stale\"; primary { accent = #ff00ff; }", NULL);
+    g_file_set_contents(preview, text, -1, NULL);
+    g_free(text);
+    text = g_strdup_printf("// stack-theme preview %ld 1\nname \"Reused\";", (long)getpid());
+    wait_change();
+    g_file_set_contents(preview, text, -1, NULL);
+    wait_change();
+    CHECK(changed == 5, "no callback for a stale preview (%d)", changed);
+    CHECK(strcmp(stack_theme_name(t), "Stack Light") == 0, "stale preview ignored");
+    g_unlink(preview);
+    g_free(text);
+    g_free(head);
+    g_free(preview);
+    g_free(pdir);
     stack_theme_close(t);
+
+    /* the session helper's theme never follows a preview */
+    g_setenv("STACK_THEME_NO_PREVIEW", "1", TRUE);
+    head = preview_header((long)getpid());
+    text = g_strconcat(head, "name \"Preview\";", NULL);
+    preview = g_build_filename(run, "stack-theme", "preview.stack-theme", NULL);
+    g_file_set_contents(preview, text, -1, NULL);
+    t = stack_theme_open(on_changed, NULL);
+    CHECK(strcmp(stack_theme_name(t), "Stack Light") == 0, "no preview with STACK_THEME_NO_PREVIEW");
+    stack_theme_close(t);
+    g_unsetenv("STACK_THEME_NO_PREVIEW");
+    g_unlink(preview);
+    g_free(preview);
+    g_free(text);
+    g_free(head);
+    g_free(run);
 
     /* loading */
     StackTheme *l = stack_theme_load("examples/from-the-future.stack-theme");
