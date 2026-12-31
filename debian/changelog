@@ -1,3 +1,11 @@
+stack-theme (0.1.4) trixie; urgency=medium
+
+  * stack-theme session switches the desktop between light and dark with
+    the theme (GSettings color-scheme), so other GTK and libadwaita apps
+    follow it.
+
+ -- Dave Kok <email@davekok.nl>  Thu, 31 Dec 2026 10:51:51 +0100
+
 stack-theme (0.1.3) trixie; urgency=medium
 
   * The theme dialog's live preview works again when the dialog is

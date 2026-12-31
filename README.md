@@ -57,8 +57,13 @@ background, and writes labwc's window colours to
 `~/.local/share/themes/Stack/openbox-3/themerc`, linking the button images of
 `/usr/share/themes/Stack`, then runs `labwc --reconfigure`. It does both
 again on every change of theme, starting the new swaybg before stopping the
-old one. When the login screen may show your theme, it also gives files new
-in `~/.stack/themes` and `~/.stack/backgrounds` that access.
+old one. It also sets the desktop's light or dark preference
+(`org.gnome.desktop.interface color-scheme`, `prefer-dark` or
+`prefer-light`) to match the theme, so other GTK and libadwaita apps switch
+along. libadwaita apps read it through xdg-desktop-portal, so they need a
+portal with a Settings backend, such as xdg-desktop-portal-gtk. When the login
+screen may show your theme, it also gives files new in `~/.stack/themes` and
+`~/.stack/backgrounds` that access.
 
 ## The library
 

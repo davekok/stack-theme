@@ -6,7 +6,10 @@
  *   2. writes labwc's window theme to ~/.local/share/themes/Stack, linking
  *      the system theme's button images, and asks labwc to reload it when
  *      the colours changed;
- *   3. gives new files in ~/.stack/themes and ~/.stack/backgrounds the login
+ *   3. sets the desktop's light or dark preference (GSettings
+ *      org.gnome.desktop.interface color-scheme) to match the theme, so
+ *      other GTK and libadwaita apps follow it too;
+ *   4. gives new files in ~/.stack/themes and ~/.stack/backgrounds the login
  *      screen's access again, when the user switched that on.
  * It needs GLib only: no display, no GTK widgets. */
 #include <errno.h>
@@ -19,6 +22,7 @@
 
 #include <glib.h>
 #include <glib-unix.h>
+#include <gio/gio.h>
 
 #include "stack-theme.h"
 
@@ -201,6 +205,34 @@ static void write_labwc_theme(void)
     g_free(dir);
 }
 
+/* ------------------------------------------------------------ GTK apps */
+
+/* Apps that don't use the theme (libadwaita and other GTK apps) pick light
+ * or dark from color-scheme, through the settings portal or GSettings. Only
+ * written when it differs: each write makes those apps restyle. Without the
+ * schema (gsettings-desktop-schemas) there is nothing to set. */
+static void set_color_scheme(void)
+{
+    static const char *schema_id = "org.gnome.desktop.interface";
+    GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+    GSettingsSchema *schema = src ? g_settings_schema_source_lookup(src, schema_id, TRUE) : NULL;
+    if (!schema)
+        return;
+    gboolean has_key = g_settings_schema_has_key(schema, "color-scheme");
+    g_settings_schema_unref(schema);
+    if (!has_key)
+        return;
+    const char *want = stack_theme_prefer_dark(theme) ? "prefer-dark" : "prefer-light";
+    GSettings *gs = g_settings_new(schema_id);
+    char *cur = g_settings_get_string(gs, "color-scheme");
+    if (g_strcmp0(cur, want) != 0) {
+        g_settings_set_string(gs, "color-scheme", want);
+        g_settings_sync();
+    }
+    g_free(cur);
+    g_object_unref(gs);
+}
+
 /* ------------------------------------------------------------ login screen */
 
 /* Files copied in with cp -p, or by tools that set their own mode, may lack
@@ -222,6 +254,7 @@ static void apply(void)
 {
     start_swaybg();
     write_labwc_theme();
+    set_color_scheme();
     refresh_greeter_access();
 }
 
