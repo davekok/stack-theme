@@ -1,9 +1,7 @@
 # stack-theme
 
 The colour theme of the Stack desktop: a theme file format, a library that
-reads it, and a command-line tool. StackTask, StackTerm, StackFolder and
-StackGreeter use it, through a small header that keeps them working when it
-isn't installed.
+reads it, and a command-line tool.
 
 ![The theme dialog: the themes on the left, and for Stack Dark, the one in use, its colours, terminal colours and background](docs/screenshot.png)
 
@@ -77,9 +75,10 @@ gtk_style_context_add_provider_for_display(display, stack_theme_css_provider(t),
 const StackThemeColor *c = stack_theme_colors(t);   /* c[STACK_THEME_ACCENT] ... */
 ```
 
-Stack's own programs don't link it: they copy `client/stack-theme-client.h`
-and `client/stack-theme-defaults.h`, which load the library with `dlopen()`
-and fall back to the built-in Stack Dark colours.
+A program that should also work without stack-theme installed can copy
+`client/stack-theme-client.h` and `client/stack-theme-defaults.h` instead of
+linking: they load the library with `dlopen()` and fall back to the built-in
+Stack Dark colours.
 
 ## Build
 
