@@ -10,6 +10,7 @@
  * desktop follows. Predefined themes are read-only: copy one to change it.
  * The dialog styles itself with the theme's colours, so it follows too. */
 #include "stack-theme.h"
+#include <stack-ui.h>         /* after stack-theme.h: the title bar */
 #include "core/core.h"
 
 #include <gtksourceview/gtksource.h>
@@ -66,8 +67,7 @@ struct Dlg {
     GtkWindow *win;
     StackTheme *theme;          /* the user's theme, followed live */
     char *home;
-    GtkLabel *hint;
-    GtkLabel *wtitle;           /* the selected theme, in the title bar */
+    GtkWidget *titlebar;        /* stack-ui's: the selected theme, the hints */
 
     /* the inset */
     GtkListBox *list;
@@ -151,7 +151,7 @@ static GtkWidget *symbolic_image(const char *icon)
 }
 
 /* StackFolder's glyphs: drawn in the widget's colour, 9 px in a 12 px box */
-typedef enum { GLYPH_MINIMIZE, GLYPH_MAXIMIZE, GLYPH_CLOSE, GLYPH_PLUS, GLYPH_PEN, GLYPH_CHECK, GLYPH_UNDO } Glyph;
+typedef enum { GLYPH_CLOSE, GLYPH_PLUS, GLYPH_PEN, GLYPH_CHECK, GLYPH_UNDO } Glyph;
 
 static void glyph_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data)
 {
@@ -164,24 +164,6 @@ static void glyph_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
     const double s = 9, x = (w - s) / 2.0, y = (h - s) / 2.0;
     switch (glyph) {
-    case GLYPH_MINIMIZE:
-        cairo_move_to(cr, x + 0.75, y + s - 0.75);
-        cairo_line_to(cr, x + s - 0.75, y + s - 0.75);
-        break;
-    case GLYPH_MAXIMIZE: {
-        GtkRoot *root = gtk_widget_get_root(GTK_WIDGET(area));
-        if (GTK_IS_WINDOW(root) && gtk_window_is_maximized(GTK_WINDOW(root))) {
-            cairo_rectangle(cr, x + 0.75, y + 2.75, s - 3.5, s - 3.5);     /* restore */
-            cairo_move_to(cr, x + 2.75, y + 2.75);
-            cairo_line_to(cr, x + 2.75, y + 0.75);
-            cairo_line_to(cr, x + s - 0.75, y + 0.75);
-            cairo_line_to(cr, x + s - 0.75, y + s - 2.75);
-            cairo_line_to(cr, x + s - 2.75, y + s - 2.75);
-        } else {
-            cairo_rectangle(cr, x + 0.75, y + 0.75, s - 1.5, s - 1.5);
-        }
-        break;
-    }
     case GLYPH_CLOSE:
         cairo_move_to(cr, x + 0.75, y + 0.75);
         cairo_line_to(cr, x + s - 0.75, y + s - 0.75);
@@ -239,26 +221,24 @@ static void on_hint_enter(GtkEventControllerMotion *c, double x, double y, gpoin
 {
     (void)x; (void)y; (void)data;
     GtkWidget *w = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(c));
-    if (the) {
-        gtk_label_set_text(the->hint, g_object_get_data(G_OBJECT(w), "st-hint"));
-        gtk_widget_set_visible(GTK_WIDGET(the->hint), TRUE);
-    }
+    if (the)
+        stack_ui_titlebar_show_hint(the->titlebar, w, g_object_get_data(G_OBJECT(w), "st-hint"));
 }
 
 static void on_hint_leave(GtkEventControllerMotion *c, gpointer data)
 {
-    (void)c; (void)data;
-    if (the) {
-        gtk_label_set_text(the->hint, "");
-        gtk_widget_set_visible(GTK_WIDGET(the->hint), FALSE);
-    }
+    (void)data;
+    if (the)
+        stack_ui_titlebar_hide_hint(the->titlebar, gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(c)));
 }
 
-/* a message in the hint's place; "" hides it */
+/* a message in the hint's place, until the next hint or message; "" hides it */
 static void say(Dlg *d, const char *text)
 {
-    gtk_label_set_text(d->hint, text);
-    gtk_widget_set_visible(GTK_WIDGET(d->hint), text && *text);
+    if (text && *text)
+        stack_ui_titlebar_show_hint(d->titlebar, d, text);
+    else
+        stack_ui_titlebar_hide_hint(d->titlebar, d);
 }
 
 static void add_hint(GtkWidget *w, const char *text)
@@ -2721,19 +2701,6 @@ static const char css[] =
     ".st-theme-dialog .st-frame, .st-theme-dialog .st-body, .st-theme-dialog .st-details"
     "  { background: var(--st-frame); color: var(--st-text-body); }"
     ".st-theme-dialog .st-body { padding: 0 0 6px 6px; }"
-    /* title bar */
-    ".st-theme-dialog .st-titlebar { min-height: 29px; }"
-    ".st-theme-dialog .st-appname, .st-theme-dialog .st-hint"
-    "  { font-family: Sans; font-size: 9pt; color: var(--st-text-dim); }"
-    ".st-theme-dialog .st-wtitle { font-family: Sans; font-size: 9pt; font-weight: bold;"
-    "  color: var(--st-text-strong); }"
-    ".st-theme-dialog .st-wtitle:backdrop { color: var(--st-text-backdrop); }"
-    ".st-theme-dialog .st-wbutton:backdrop { color: var(--st-text-backdrop); }"
-    ".st-theme-dialog .st-appname:backdrop { color: var(--st-text-backdrop); }"
-    ".st-theme-dialog .st-wbutton { min-width: 30px; min-height: 29px; padding: 0; margin: 0;"
-    "  border-radius: 0; color: var(--st-text-strong); background: none; box-shadow: none; border: none; }"
-    ".st-theme-dialog .st-wbutton:hover { background: var(--st-frame-hover); }"
-    ".st-theme-dialog .st-wclose:hover { background: var(--st-danger); color: var(--st-danger-text); }"
     /* the inset: black, like StackFolder's list and the terminal */
     ".st-theme-dialog .st-inset { background: var(--st-base); border-radius: 8px; }"
     ".st-theme-dialog .st-inset scrolledwindow, .st-theme-dialog .st-inset viewport,"
@@ -2900,82 +2867,21 @@ static void on_back_button(GtkGestureClick *g, int n, double x, double y, gpoint
     }
 }
 
-static void on_minimize(GtkButton *b, gpointer data)
-{
-    (void)b;
-    gtk_window_minimize(((Dlg *)data)->win);
-}
-
-static void on_maximize(GtkButton *b, gpointer data)
-{
-    (void)b;
-    GtkWindow *w = ((Dlg *)data)->win;
-    if (gtk_window_is_maximized(w))
-        gtk_window_unmaximize(w);
-    else
-        gtk_window_maximize(w);
-}
-
-static void on_close(GtkButton *b, gpointer data)
-{
-    (void)b;
-    gtk_window_close(((Dlg *)data)->win);
-}
-
 static void set_title(Dlg *d, const char *name)
 {
-    gtk_label_set_text(d->wtitle, name ? name : "");
+    stack_ui_titlebar_set_title(d->titlebar, name);
     gtk_window_set_title(d->win, name && *name ? name : "StackTheme");
 }
 
+/* stack-ui's, with the selected theme on the left, as StackTerm shows its title */
 static GtkWidget *titlebar(Dlg *d)
 {
-    GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    /* the selected theme on the left, as StackTerm shows its title */
-    d->wtitle = GTK_LABEL(gtk_label_new(""));
-    gtk_label_set_xalign(d->wtitle, 0);
-    gtk_label_set_ellipsize(d->wtitle, PANGO_ELLIPSIZE_END);
-    gtk_widget_set_hexpand(GTK_WIDGET(d->wtitle), TRUE);
-    gtk_widget_set_margin_start(GTK_WIDGET(d->wtitle), 14);
-    gtk_widget_set_margin_end(GTK_WIDGET(d->wtitle), 12);
-    gtk_widget_add_css_class(GTK_WIDGET(d->wtitle), "st-wtitle");
-    gtk_box_append(GTK_BOX(bar), GTK_WIDGET(d->wtitle));
-    /* hints on the right, against the name, shown while hovering */
-    d->hint = GTK_LABEL(gtk_label_new(""));
-    gtk_label_set_xalign(d->hint, 1);
-    gtk_label_set_ellipsize(d->hint, PANGO_ELLIPSIZE_MIDDLE);
-    gtk_label_set_max_width_chars(d->hint, 60);
-    gtk_widget_set_margin_end(GTK_WIDGET(d->hint), 12);
-    gtk_widget_add_css_class(GTK_WIDGET(d->hint), "st-hint");
-    gtk_widget_set_visible(GTK_WIDGET(d->hint), FALSE);
-    gtk_box_append(GTK_BOX(bar), GTK_WIDGET(d->hint));
-    GtkWidget *name = gtk_label_new("StackTheme");
-    gtk_widget_set_margin_end(name, 8);
-    gtk_widget_add_css_class(name, "st-appname");
     char *info = g_strdup_printf("StackTheme %s · GTK %u.%u.%u", VERSION, gtk_get_major_version(),
                                  gtk_get_minor_version(), gtk_get_micro_version());
-    add_hint(name, info);
+    d->titlebar = stack_ui_titlebar_new(d->win, "StackTheme", info);   /* it copies info */
     g_free(info);
-    gtk_box_append(GTK_BOX(bar), name);
-    struct { Glyph glyph; const char *hint; GCallback cb; } wb[] = {
-        { GLYPH_MINIMIZE, "Minimize", G_CALLBACK(on_minimize) },
-        { GLYPH_MAXIMIZE, "Maximize", G_CALLBACK(on_maximize) },
-        { GLYPH_CLOSE, "Close", G_CALLBACK(on_close) },
-    };
-    for (int i = 0; i < 3; i++) {
-        GtkWidget *b = glyph_button(wb[i].glyph, wb[i].hint, "st-wbutton");
-        gtk_widget_add_css_class(b, "flat");        /* as in StackTerm and StackFolder */
-        gtk_widget_set_valign(b, GTK_ALIGN_FILL);
-        if (i == 2)
-            gtk_widget_add_css_class(b, "st-wclose");
-        g_signal_connect(b, "clicked", wb[i].cb, d);
-        gtk_box_append(GTK_BOX(bar), b);
-    }
-    /* drag to move, double-click to maximize */
-    GtkWidget *handle = gtk_window_handle_new();
-    gtk_window_handle_set_child(GTK_WINDOW_HANDLE(handle), bar);
-    gtk_widget_add_css_class(handle, "st-titlebar");
-    return handle;
+    stack_ui_titlebar_set_title(d->titlebar, "");
+    return d->titlebar;
 }
 
 void stack_theme_dialog_present(GtkWindow *parent)

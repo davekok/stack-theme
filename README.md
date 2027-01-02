@@ -82,7 +82,11 @@ Stack Dark colours.
 
 ## Build
 
-    su -c 'apt install build-essential pkg-config libgtk-4-dev re2c lemon'
+The dialog's title bar is [stack-ui](https://github.com/davekok/stack-ui)'s
+(`stack-ui-dev`, from apt.davekok.nl). stack-ui loads this library with
+`dlopen()`, so stack-theme stays optional for the apps.
+
+    su -c 'apt install build-essential pkg-config stack-ui-dev libgtk-4-dev re2c lemon'
     make
     make check          # tests: core, library, client header
     make fuzz           # the core under ASan/UBSan, with random inputs

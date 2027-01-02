@@ -1,10 +1,10 @@
-PKGS     = gtk4 gtksourceview-5
+PKGS     = 'stackui >= 0.2.0' gtk4 gtksourceview-5
 PREFIX   ?= /usr/local
 LIBDIR   ?= $(PREFIX)/lib
 INCDIR   ?= $(PREFIX)/include
 DATADIR  ?= $(PREFIX)/share
 LIBEXEC  ?= $(PREFIX)/lib/stack-theme
-VERSION  = 0.1.4
+VERSION  = 0.1.5
 SOVER    = 0
 RE2C     ?= re2c
 LEMON    ?= lemon
